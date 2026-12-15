@@ -4,6 +4,7 @@ use reqwest::StatusCode;
 use serde::Deserialize;
 use serde::Serialize;
 use std::env;
+use std::fmt;
 use std::fs::File;
 use std::io::Read;
 use std::io::Write;
@@ -24,7 +25,7 @@ use crate::token_data::parse_jwt_expiration;
 use crate::config::resolve_code_path_for_read;
 use crate::util::backoff;
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct CodexAuth {
     pub mode: AuthMode,
 
@@ -32,6 +33,18 @@ pub struct CodexAuth {
     pub(crate) auth_dot_json: Arc<Mutex<Option<AuthDotJson>>>,
     pub(crate) auth_file: PathBuf,
     pub(crate) client: reqwest::Client,
+}
+
+impl fmt::Debug for CodexAuth {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("CodexAuth")
+            .field("mode", &self.mode)
+            .field("api_key", &self.api_key.as_ref().map(|_| "<redacted>"))
+            .field("auth_dot_json", &self.auth_dot_json)
+            .field("auth_file", &self.auth_file)
+            .field("client", &self.client)
+            .finish()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -451,6 +464,7 @@ pub fn login_with_chatgpt_auth_tokens(
             "plus" => PlanType::Known(KnownPlan::Plus),
             "pro" => PlanType::Known(KnownPlan::Pro),
             "prolite" => PlanType::Known(KnownPlan::ProLite),
+            "promax" => PlanType::Known(KnownPlan::ProMax),
             "team" => PlanType::Known(KnownPlan::Team),
             "self_serve_business_prolite" => PlanType::Known(KnownPlan::SelfServeBusinessProLite),
             "self_serve_business_usage_based" => {
@@ -1007,7 +1021,7 @@ fn summarize_body(body: &str) -> String {
 }
 
 /// Expected structure for $CODEX_HOME/auth.json.
-#[derive(Deserialize, Serialize, Clone, Debug, PartialEq)]
+#[derive(Deserialize, Serialize, Clone, PartialEq)]
 pub struct AuthDotJson {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auth_mode: Option<AuthMode>,
@@ -1020,6 +1034,17 @@ pub struct AuthDotJson {
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_refresh: Option<DateTime<Utc>>,
+}
+
+impl fmt::Debug for AuthDotJson {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AuthDotJson")
+            .field("auth_mode", &self.auth_mode)
+            .field("openai_api_key", &self.openai_api_key.as_ref().map(|_| "<redacted>"))
+            .field("tokens", &self.tokens)
+            .field("last_refresh", &self.last_refresh)
+            .finish()
+    }
 }
 
 // Shared constant for token refresh (client id used for oauth token refresh flow)
@@ -1164,12 +1189,12 @@ mod tests {
     }
 
     #[test]
-    fn prolite_account_supports_pro_only_models() {
+    fn promax_account_supports_pro_only_models() {
         let auth = CodexAuth::from_tokens_with_originator(
             TokenData {
                 id_token: IdTokenInfo {
                     email: Some("user@example.com".to_string()),
-                    chatgpt_plan_type: Some(PlanType::Known(KnownPlan::ProLite)),
+                    chatgpt_plan_type: Some(PlanType::Known(KnownPlan::ProMax)),
                     chatgpt_account_is_fedramp: false,
                     raw_jwt: "header.payload.signature".to_string(),
                 },

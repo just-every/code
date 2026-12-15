@@ -2,6 +2,7 @@ use crate::PluginGitMode;
 use crate::app_mcp_routing::apply_app_mcp_routing_policy;
 use crate::app_mcp_routing::apps_route_available;
 use crate::is_openai_curated_marketplace_name;
+use crate::manifest::ManifestCache;
 use crate::manifest::PluginManifest;
 use crate::manifest::PluginManifestFormat;
 use crate::manifest::PluginManifestHooks;
@@ -53,7 +54,6 @@ use codex_utils_plugins::SkillDiscoveryMode;
 use codex_utils_plugins::find_plugin_manifest_path;
 use codex_utils_plugins::migrated_command_skills_root;
 use serde_json::Value as JsonValue;
-use std::collections::BTreeSet;
 use std::collections::HashMap;
 use std::collections::HashSet;
 use std::fs;
@@ -129,8 +129,6 @@ pub(crate) fn log_plugin_load_errors(plugins: &[LoadedPlugin<McpServerConfig>]) 
 }
 
 /// Load configured plugins without applying auth-dependent runtime policies.
-// TODO(sites-migration): Remove the exclusion parameter and lint allowance when bundled Sites is retired.
-#[allow(clippy::too_many_arguments)]
 #[instrument(level = "trace", skip_all)]
 pub(crate) async fn load_plugins_from_layer_stack(
     config_layer_stack: &ConfigLayerStack,
@@ -140,7 +138,6 @@ pub(crate) async fn load_plugins_from_layer_stack(
     restriction_product: Option<Product>,
     remote_global_catalog_active: bool,
     skill_root_loader: &dyn SkillRootLoader<PluginSkillRoot>,
-    excluded_plugin_ids: &BTreeSet<String>,
 ) -> Vec<LoadedPlugin<McpServerConfig>> {
     let skill_config_rules = skill_config_rules_from_stack(config_layer_stack);
     let RemoteInstalledPluginsSnapshot {
@@ -150,7 +147,6 @@ pub(crate) async fn load_plugins_from_layer_stack(
     load_plugins_from_layer_stack_with_scope(
         config_layer_stack,
         extra_plugins,
-        excluded_plugin_ids,
         store,
         remote_global_catalog_active,
         PluginLoadScope::AllCapabilities {
@@ -167,18 +163,16 @@ pub(crate) async fn load_plugins_from_layer_stack(
 async fn load_plugins_from_layer_stack_with_scope(
     config_layer_stack: &ConfigLayerStack,
     extra_plugins: HashMap<String, PluginConfig>,
-    excluded_plugin_ids: &BTreeSet<String>,
     store: &PluginStore,
     remote_global_catalog_active: bool,
     scope: PluginLoadScope<'_>,
 ) -> Vec<LoadedPlugin<McpServerConfig>> {
-    let mut configured_plugins = merge_configured_plugins_with_remote_installed(
+    let configured_plugins = merge_configured_plugins_with_remote_installed(
         configured_plugins_from_stack(config_layer_stack, store.codex_home().as_path()),
         extra_plugins,
         store,
         remote_global_catalog_active,
     );
-    configured_plugins.retain(|id, _| !excluded_plugin_ids.contains(id));
     let mut configured_plugins: Vec<_> = configured_plugins.into_iter().collect();
     configured_plugins.sort_unstable_by(|(a, _), (b, _)| a.cmp(b));
 
@@ -208,7 +202,6 @@ async fn load_plugins_from_layer_stack_with_scope(
 pub async fn load_plugin_hooks_from_layer_stack(
     config_layer_stack: &ConfigLayerStack,
     extra_plugins: HashMap<String, PluginConfig>,
-    excluded_plugin_ids: &BTreeSet<String>,
     store: &PluginStore,
     target_curated_marketplace: TargetCuratedMarketplace,
     remote_global_catalog_active: bool,
@@ -216,7 +209,6 @@ pub async fn load_plugin_hooks_from_layer_stack(
     let mut plugins = load_plugins_from_layer_stack_with_scope(
         config_layer_stack,
         extra_plugins,
-        excluded_plugin_ids,
         store,
         remote_global_catalog_active,
         PluginLoadScope::HooksOnly,
@@ -246,6 +238,11 @@ fn merge_configured_plugins_with_remote_installed(
     remote_global_catalog_active: bool,
 ) -> HashMap<String, PluginConfig> {
     if remote_global_catalog_active {
+        // Older Desktop clients can still sync bundled Sites to an independently updated
+        // SSH app-server. A cached remote install takes precedence, even when disabled.
+        if extra_plugins.contains_key("sites@openai-curated-remote") {
+            configured_plugins.remove("sites@openai-bundled");
+        }
         configured_plugins.retain(|plugin_key, _| match PluginId::parse(plugin_key) {
             Ok(plugin_id) => plugin_id.marketplace_name != crate::OPENAI_CURATED_MARKETPLACE_NAME,
             Err(_) => true,
@@ -893,7 +890,7 @@ async fn load_plugin(
         return loaded_plugin;
     }
 
-    let Some(loaded_manifest) = load_plugin_manifest_with_format(plugin_root.as_path()) else {
+    let Some(loaded_manifest) = store.manifest_cache.load(plugin_root.as_path()) else {
         loaded_plugin.error = Some("missing or invalid plugin.json".to_string());
         return loaded_plugin;
     };
@@ -946,7 +943,8 @@ async fn load_plugin(
             )
             .await;
             if loaded_manifest.format == PluginManifestFormat::Legacy {
-                loaded_plugin.apps = load_plugin_apps(plugin_root.as_path()).await;
+                loaded_plugin.apps =
+                    load_plugin_apps_from_manifest(plugin_root.as_path(), manifest_paths).await;
             }
         }
         PluginLoadScope::HooksOnly => {}
@@ -968,9 +966,9 @@ async fn load_plugin(
 }
 
 fn apply_plugin_mcp_server_policy(config: &mut McpServerConfig, policy: &PluginMcpServerConfig) {
-    config.enabled = policy.enabled;
-    if let Some(ema) = &policy.ema_auth {
-        ema.apply(config);
+    config.enabled = policy.enabled && !policy.has_unsupported_ema_auth;
+    if policy.has_unsupported_ema_auth {
+        config.auth = codex_config::McpServerAuth::EmaAuth;
     }
     if let Some(approval_mode) = policy.default_tools_approval_mode {
         config.default_tools_approval_mode = Some(approval_mode);
@@ -1332,12 +1330,13 @@ async fn load_apps_from_paths(
     app_declarations
 }
 
-pub async fn plugin_capability_summary_from_root(
+pub(crate) async fn plugin_capability_summary_from_root(
     plugin_id: &PluginId,
     plugin_root: &AbsolutePathBuf,
     skill_root_loader: &dyn SkillRootLoader<PluginSkillRoot>,
+    manifest_cache: &ManifestCache,
 ) -> Option<PluginCapabilitySummary> {
-    let loaded_manifest = load_plugin_manifest_with_format(plugin_root.as_path())?;
+    let loaded_manifest = manifest_cache.load(plugin_root.as_path())?;
     let manifest_format = loaded_manifest.format;
     let manifest = loaded_manifest.manifest;
     let plugin_identity = PluginIdentity {
@@ -1438,9 +1437,9 @@ pub fn apply_configured_plugin_mcp_server_policies(
 ) {
     for (name, server) in servers {
         if let Some(policy) = policies.get(name) {
-            server.enabled &= policy.enabled;
-            if let Some(ema) = &policy.ema_auth {
-                ema.apply(server);
+            server.enabled &= policy.enabled && !policy.has_unsupported_ema_auth;
+            if policy.has_unsupported_ema_auth {
+                server.auth = codex_config::McpServerAuth::EmaAuth;
             }
             let declared_approval_mode = server.default_tools_approval_mode.unwrap_or_default();
 

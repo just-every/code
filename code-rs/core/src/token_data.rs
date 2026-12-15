@@ -4,11 +4,12 @@ use chrono::Utc;
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde::Serialize;
+use std::fmt;
 use thiserror::Error;
 use tracing::Level;
 
 
-#[derive(Deserialize, Serialize, Clone, Debug, PartialEq, Default)]
+#[derive(Deserialize, Serialize, Clone, PartialEq, Default)]
 pub struct TokenData {
     /// Flat info parsed from the JWT in auth.json.
     #[serde(
@@ -34,8 +35,19 @@ impl TokenData {
     }
 }
 
+impl fmt::Debug for TokenData {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("TokenData")
+            .field("id_token", &self.id_token)
+            .field("access_token", &"<redacted>")
+            .field("refresh_token", &"<redacted>")
+            .field("account_id", &self.account_id)
+            .finish()
+    }
+}
+
 /// Flat subset of useful claims in id_token from auth.json.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct IdTokenInfo {
     pub email: Option<String>,
     /// The ChatGPT subscription plan type
@@ -59,6 +71,17 @@ impl IdTokenInfo {
     }
 }
 
+impl fmt::Debug for IdTokenInfo {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("IdTokenInfo")
+            .field("email", &self.email)
+            .field("chatgpt_plan_type", &self.chatgpt_plan_type)
+            .field("chatgpt_account_is_fedramp", &self.chatgpt_account_is_fedramp)
+            .field("raw_jwt", &"<redacted>")
+            .finish()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub(crate) enum PlanType {
@@ -75,8 +98,15 @@ impl PlanType {
     }
 
     pub(crate) fn supports_pro_only_models(&self) -> bool {
-        matches!(self, Self::Known(KnownPlan::Pro | KnownPlan::ProLite))
-            || matches!(self, Self::Unknown(plan) if plan.eq_ignore_ascii_case("prolite"))
+        matches!(
+            self,
+            Self::Known(KnownPlan::Pro | KnownPlan::ProLite | KnownPlan::ProMax)
+        ) || matches!(
+            self,
+            Self::Unknown(plan)
+                if plan.eq_ignore_ascii_case("prolite")
+                    || plan.eq_ignore_ascii_case("promax")
+        )
     }
 }
 
@@ -88,6 +118,7 @@ pub(crate) enum KnownPlan {
     Plus,
     Pro,
     ProLite,
+    ProMax,
     Team,
     #[serde(rename = "self_serve_business_prolite")]
     SelfServeBusinessProLite,
@@ -113,6 +144,7 @@ impl KnownPlan {
             Self::Plus => "plus",
             Self::Pro => "pro",
             Self::ProLite => "prolite",
+            Self::ProMax => "promax",
             Self::Team => "team",
             Self::SelfServeBusinessProLite => "self_serve_business_prolite",
             Self::SelfServeBusinessUsageBased => "self_serve_business_usage_based",
@@ -264,7 +296,7 @@ mod tests {
     }
 
     #[test]
-    fn prolite_plan_supports_pro_only_models() {
+    fn pro_family_plans_support_pro_only_models() {
         #[derive(Serialize)]
         struct Header {
             alg: &'static str,
@@ -277,7 +309,7 @@ mod tests {
         let payload = serde_json::json!({
             "email": "user@example.com",
             "https://api.openai.com/auth": {
-                "chatgpt_plan_type": "prolite"
+                "chatgpt_plan_type": "promax"
             }
         });
 
@@ -292,7 +324,7 @@ mod tests {
 
         let info = parse_id_token(&fake_jwt).expect("should parse");
         let plan = info.chatgpt_plan_type.expect("plan should parse");
-        assert_eq!(plan.as_string(), "prolite");
+        assert_eq!(plan.as_string(), "promax");
         assert!(plan.supports_pro_only_models());
     }
 
