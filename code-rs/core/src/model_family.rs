@@ -35,6 +35,7 @@ const CONTEXT_WINDOW_128K: u64 = 128_000;
 const CONTEXT_WINDOW_96K: u64 = 96_000;
 const CONTEXT_WINDOW_16K: u64 = 16_385;
 const CONTEXT_WINDOW_1M: u64 = 1_047_576;
+const CONTEXT_WINDOW_FUGU: u64 = 1_000_000;
 const CONTEXT_WINDOW_QWEN3_CODER_30B: u64 = 262_144;
 const MAX_OUTPUT_DEFAULT: u64 = 128_000;
 const MAX_OUTPUT_QWEN3_CODER_30B: u64 = 65_536;
@@ -329,6 +330,21 @@ pub fn find_family_for_model(slug: &str) -> Option<ModelFamily> {
             uses_shell_command_tool: true,
             context_window: Some(CONTEXT_WINDOW_QWEN3_CODER_30B),
             max_output_tokens: Some(MAX_OUTPUT_QWEN3_CODER_30B),
+        )
+    } else if normalized_slug == "fugu" || normalized_slug.starts_with("fugu-") {
+        // Mirrors Sakana's published Codex catalog (SakanaAI/fugu configs/files/fugu.json).
+        // Only the Ultra models advertise reasoning summaries.
+        model_family!(
+            slug, "fugu",
+            supports_reasoning_summaries: normalized_slug.starts_with("fugu-ultra"),
+            default_reasoning_effort: Some(ReasoningEffort::High),
+            default_reasoning_summary: ReasoningSummary::None,
+            apply_patch_tool_type: Some(ApplyPatchToolType::Freeform),
+            supports_parallel_tool_calls: true,
+            uses_shell_command_tool: true,
+            context_window: Some(CONTEXT_WINDOW_FUGU),
+            max_output_tokens: None,
+            truncation_policy: TruncationPolicy::Tokens(10_000),
         )
     } else if slug.starts_with("o3") {
         model_family!(
@@ -645,6 +661,24 @@ mod tests {
         assert_eq!(family.context_window, Some(262_144));
         assert_eq!(family.max_output_tokens, Some(65_536));
         assert!(family.uses_shell_command_tool);
+    }
+
+    #[test]
+    fn fugu_slugs_have_explicit_metadata() {
+        for slug in ["fugu", "fugu-max", "fugu-ultra", "fugu-ultra-v2.0", "sakana/fugu-ultra"] {
+            let family = find_family_for_model(slug)
+                .unwrap_or_else(|| panic!("{slug} should resolve"));
+
+            assert_eq!(family.slug, slug);
+            assert_eq!(family.family, "fugu");
+            assert_eq!(family.context_window, Some(1_000_000));
+            assert_eq!(family.auto_compact_token_limit(), Some(900_000));
+            assert_eq!(family.apply_patch_tool_type, Some(ApplyPatchToolType::Freeform));
+            assert!(family.supports_parallel_tool_calls);
+            assert_eq!(family.supports_reasoning_summaries, slug.contains("ultra"));
+        }
+
+        assert!(find_family_for_model("fugue").is_none());
     }
 }
 
