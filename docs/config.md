@@ -119,6 +119,26 @@ provider. Function tools and streamed responses use the selected OpenAI wire
 protocol; provider-specific request fields still depend on the gateway's
 compatibility layer.
 
+### Sakana Fugu example
+
+[Sakana Fugu](https://github.com/SakanaAI/fugu) is a multi-agent system served as a single model. To run it as the main model without changing your defaults, add a provider and a profile:
+
+```toml
+[model_providers.sakana]
+name = "Sakana API"
+base_url = "https://api.sakana.ai/v1"
+env_key = "SAKANA_API_KEY"
+wire_api = "responses"
+stream_idle_timeout_ms = 7200000 # a turn can stay silent for minutes
+
+[profiles.fugu]
+model = "fugu" # or "fugu-max", "fugu-ultra"
+model_provider = "sakana"
+model_reasoning_effort = "high"
+```
+
+Export `SAKANA_API_KEY`, then start Code with `--profile fugu`.
+
 It is also possible to configure a provider to include extra HTTP headers with a request. These can be hardcoded values (`http_headers`) or values read from environment variables (`env_http_headers`):
 
 ```toml
