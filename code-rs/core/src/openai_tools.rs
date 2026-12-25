@@ -454,6 +454,10 @@ pub enum JsonSchema {
     Boolean {
         description: Option<String>,
     },
+    /// MCP servers mark an optional field as `anyOf: [{"type": "null"}, ...]`.
+    Null {
+        description: Option<String>,
+    },
     String {
         description: Option<String>,
         allowed_values: Option<Vec<String>>,
@@ -521,6 +525,7 @@ fn parse_json_schema_value(value: JsonValue) -> Result<JsonSchema, String> {
 
     match schema_type.as_str() {
         "boolean" => Ok(JsonSchema::Boolean { description }),
+        "null" => Ok(JsonSchema::Null { description }),
         "string" => {
             let allowed_values = match map.remove("enum") {
                 Some(JsonValue::Array(values)) => Some(
@@ -657,6 +662,14 @@ impl Serialize for JsonSchema {
                 }
                 if let Some(values) = allowed_values {
                     state.serialize_field("enum", values)?;
+                }
+                state.end()
+            }
+            JsonSchema::Null { description } => {
+                let mut state = serializer.serialize_struct("JsonSchema", if description.is_some() { 2 } else { 1 })?;
+                state.serialize_field("type", "null")?;
+                if let Some(desc) = description {
+                    state.serialize_field("description", desc)?;
                 }
                 state.end()
             }
@@ -2761,6 +2774,36 @@ mod tests {
                 JsonValue::Object(value_schema)
             );
         }
+    }
+
+    #[test]
+    fn test_mcp_tool_optional_field_with_null_variant_converts() {
+        // The usual MCP (and pydantic/schemars) shape of an optional field.
+        let optional = serde_json::json!({
+            "anyOf": [
+                { "type": "null" },
+                { "type": "array", "items": { "type": "string" } }
+            ],
+            "description": "paths to read"
+        });
+        let tool = mcp_tool_to_openai_tool(
+            "docs__get_entries".to_string(),
+            mcp_types::Tool {
+                name: "get_entries".to_string(),
+                input_schema: ToolInputSchema {
+                    properties: Some(serde_json::json!({ "paths": optional.clone() })),
+                    required: None,
+                    r#type: "object".to_string(),
+                },
+                output_schema: None,
+                title: None,
+                annotations: None,
+                description: Some("Read entries".to_string()),
+            },
+        )
+        .expect("a null variant must not drop the whole tool");
+        let parameters = serde_json::to_value(&tool.parameters).expect("serialize");
+        assert_eq!(parameters["properties"]["paths"], optional);
     }
 
     #[test]
