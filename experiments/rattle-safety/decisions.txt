@@ -1,0 +1,216 @@
+command 0 0 escalated=0 sandbox=0 ask
+patch 0 0 empty=0 inside=0 sandbox=0 ask
+patch 0 0 empty=1 inside=0 sandbox=0 reject
+command 0 0 escalated=0 sandbox=1 ask
+patch 0 0 empty=0 inside=0 sandbox=1 ask
+patch 0 0 empty=1 inside=0 sandbox=1 reject
+command 0 0 escalated=1 sandbox=0 ask
+patch 0 0 empty=0 inside=1 sandbox=0 ask
+patch 0 0 empty=1 inside=1 sandbox=0 reject
+command 0 0 escalated=1 sandbox=1 ask
+patch 0 0 empty=0 inside=1 sandbox=1 ask
+patch 0 0 empty=1 inside=1 sandbox=1 reject
+command 0 1 escalated=0 sandbox=0 ask
+patch 0 1 empty=0 inside=0 sandbox=0 ask
+patch 0 1 empty=1 inside=0 sandbox=0 reject
+command 0 1 escalated=0 sandbox=1 ask
+patch 0 1 empty=0 inside=0 sandbox=1 ask
+patch 0 1 empty=1 inside=0 sandbox=1 reject
+command 0 1 escalated=1 sandbox=0 ask
+patch 0 1 empty=0 inside=1 sandbox=0 ask
+patch 0 1 empty=1 inside=1 sandbox=0 reject
+command 0 1 escalated=1 sandbox=1 ask
+patch 0 1 empty=0 inside=1 sandbox=1 ask
+patch 0 1 empty=1 inside=1 sandbox=1 reject
+command 0 2 escalated=0 sandbox=0 ask
+patch 0 2 empty=0 inside=0 sandbox=0 ask
+patch 0 2 empty=1 inside=0 sandbox=0 reject
+command 0 2 escalated=0 sandbox=1 ask
+patch 0 2 empty=0 inside=0 sandbox=1 ask
+patch 0 2 empty=1 inside=0 sandbox=1 reject
+command 0 2 escalated=1 sandbox=0 ask
+patch 0 2 empty=0 inside=1 sandbox=0 ask
+patch 0 2 empty=1 inside=1 sandbox=0 reject
+command 0 2 escalated=1 sandbox=1 ask
+patch 0 2 empty=0 inside=1 sandbox=1 ask
+patch 0 2 empty=1 inside=1 sandbox=1 reject
+command 1 0 escalated=0 sandbox=0 ask
+patch 1 0 empty=0 inside=0 sandbox=0 ask
+patch 1 0 empty=1 inside=0 sandbox=0 reject
+command 1 0 escalated=0 sandbox=1 run-sandboxed
+patch 1 0 empty=0 inside=0 sandbox=1 ask
+patch 1 0 empty=1 inside=0 sandbox=1 reject
+command 1 0 escalated=1 sandbox=0 ask
+patch 1 0 empty=0 inside=1 sandbox=0 ask
+patch 1 0 empty=1 inside=1 sandbox=0 reject
+command 1 0 escalated=1 sandbox=1 run-sandboxed
+patch 1 0 empty=0 inside=1 sandbox=1 ask
+patch 1 0 empty=1 inside=1 sandbox=1 reject
+command 1 1 escalated=0 sandbox=0 ask
+patch 1 1 empty=0 inside=0 sandbox=0 ask
+patch 1 1 empty=1 inside=0 sandbox=0 reject
+command 1 1 escalated=0 sandbox=1 run-sandboxed
+patch 1 1 empty=0 inside=0 sandbox=1 run-sandboxed
+patch 1 1 empty=1 inside=0 sandbox=1 reject
+command 1 1 escalated=1 sandbox=0 ask
+patch 1 1 empty=0 inside=1 sandbox=0 ask
+patch 1 1 empty=1 inside=1 sandbox=0 reject
+command 1 1 escalated=1 sandbox=1 run-sandboxed
+patch 1 1 empty=0 inside=1 sandbox=1 run-sandboxed
+patch 1 1 empty=1 inside=1 sandbox=1 reject
+command 1 2 escalated=0 sandbox=0 run-unsandboxed
+patch 1 2 empty=0 inside=0 sandbox=0 run-unsandboxed
+patch 1 2 empty=1 inside=0 sandbox=0 reject
+command 1 2 escalated=0 sandbox=1 run-unsandboxed
+patch 1 2 empty=0 inside=0 sandbox=1 run-sandboxed
+patch 1 2 empty=1 inside=0 sandbox=1 reject
+command 1 2 escalated=1 sandbox=0 run-unsandboxed
+patch 1 2 empty=0 inside=1 sandbox=0 run-unsandboxed
+patch 1 2 empty=1 inside=1 sandbox=0 reject
+command 1 2 escalated=1 sandbox=1 run-unsandboxed
+patch 1 2 empty=0 inside=1 sandbox=1 run-sandboxed
+patch 1 2 empty=1 inside=1 sandbox=1 reject
+command 2 0 escalated=0 sandbox=0 ask
+patch 2 0 empty=0 inside=0 sandbox=0 ask
+patch 2 0 empty=1 inside=0 sandbox=0 reject
+command 2 0 escalated=0 sandbox=1 run-sandboxed
+patch 2 0 empty=0 inside=0 sandbox=1 ask
+patch 2 0 empty=1 inside=0 sandbox=1 reject
+command 2 0 escalated=1 sandbox=0 ask
+patch 2 0 empty=0 inside=1 sandbox=0 ask
+patch 2 0 empty=1 inside=1 sandbox=0 reject
+command 2 0 escalated=1 sandbox=1 ask
+patch 2 0 empty=0 inside=1 sandbox=1 ask
+patch 2 0 empty=1 inside=1 sandbox=1 reject
+command 2 1 escalated=0 sandbox=0 ask
+patch 2 1 empty=0 inside=0 sandbox=0 ask
+patch 2 1 empty=1 inside=0 sandbox=0 reject
+command 2 1 escalated=0 sandbox=1 run-sandboxed
+patch 2 1 empty=0 inside=0 sandbox=1 ask
+patch 2 1 empty=1 inside=0 sandbox=1 reject
+command 2 1 escalated=1 sandbox=0 ask
+patch 2 1 empty=0 inside=1 sandbox=0 ask
+patch 2 1 empty=1 inside=1 sandbox=0 reject
+command 2 1 escalated=1 sandbox=1 ask
+patch 2 1 empty=0 inside=1 sandbox=1 run-sandboxed
+patch 2 1 empty=1 inside=1 sandbox=1 reject
+command 2 2 escalated=0 sandbox=0 run-unsandboxed
+patch 2 2 empty=0 inside=0 sandbox=0 run-unsandboxed
+patch 2 2 empty=1 inside=0 sandbox=0 reject
+command 2 2 escalated=0 sandbox=1 run-unsandboxed
+patch 2 2 empty=0 inside=0 sandbox=1 run-sandboxed
+patch 2 2 empty=1 inside=0 sandbox=1 reject
+command 2 2 escalated=1 sandbox=0 run-unsandboxed
+patch 2 2 empty=0 inside=1 sandbox=0 run-unsandboxed
+patch 2 2 empty=1 inside=1 sandbox=0 reject
+command 2 2 escalated=1 sandbox=1 run-unsandboxed
+patch 2 2 empty=0 inside=1 sandbox=1 run-sandboxed
+patch 2 2 empty=1 inside=1 sandbox=1 reject
+command 3 0 escalated=0 sandbox=0 reject
+patch 3 0 empty=0 inside=0 sandbox=0 reject
+patch 3 0 empty=1 inside=0 sandbox=0 reject
+command 3 0 escalated=0 sandbox=1 reject
+patch 3 0 empty=0 inside=0 sandbox=1 reject
+patch 3 0 empty=1 inside=0 sandbox=1 reject
+command 3 0 escalated=1 sandbox=0 reject
+patch 3 0 empty=0 inside=1 sandbox=0 reject
+patch 3 0 empty=1 inside=1 sandbox=0 reject
+command 3 0 escalated=1 sandbox=1 reject
+patch 3 0 empty=0 inside=1 sandbox=1 reject
+patch 3 0 empty=1 inside=1 sandbox=1 reject
+command 3 1 escalated=0 sandbox=0 reject
+patch 3 1 empty=0 inside=0 sandbox=0 ask
+patch 3 1 empty=1 inside=0 sandbox=0 reject
+command 3 1 escalated=0 sandbox=1 reject
+patch 3 1 empty=0 inside=0 sandbox=1 ask
+patch 3 1 empty=1 inside=0 sandbox=1 reject
+command 3 1 escalated=1 sandbox=0 reject
+patch 3 1 empty=0 inside=1 sandbox=0 ask
+patch 3 1 empty=1 inside=1 sandbox=0 reject
+command 3 1 escalated=1 sandbox=1 reject
+patch 3 1 empty=0 inside=1 sandbox=1 run-sandboxed
+patch 3 1 empty=1 inside=1 sandbox=1 reject
+command 3 2 escalated=0 sandbox=0 run-unsandboxed
+patch 3 2 empty=0 inside=0 sandbox=0 run-unsandboxed
+patch 3 2 empty=1 inside=0 sandbox=0 reject
+command 3 2 escalated=0 sandbox=1 run-unsandboxed
+patch 3 2 empty=0 inside=0 sandbox=1 run-sandboxed
+patch 3 2 empty=1 inside=0 sandbox=1 reject
+command 3 2 escalated=1 sandbox=0 run-unsandboxed
+patch 3 2 empty=0 inside=1 sandbox=0 run-unsandboxed
+patch 3 2 empty=1 inside=1 sandbox=0 reject
+command 3 2 escalated=1 sandbox=1 run-unsandboxed
+patch 3 2 empty=0 inside=1 sandbox=1 run-sandboxed
+patch 3 2 empty=1 inside=1 sandbox=1 reject
+command 4 0 escalated=0 sandbox=0 ask
+patch 4 0 empty=0 inside=0 sandbox=0 ask
+patch 4 0 empty=1 inside=0 sandbox=0 reject
+command 4 0 escalated=0 sandbox=1 run-sandboxed
+patch 4 0 empty=0 inside=0 sandbox=1 ask
+patch 4 0 empty=1 inside=0 sandbox=1 reject
+command 4 0 escalated=1 sandbox=0 ask
+patch 4 0 empty=0 inside=1 sandbox=0 ask
+patch 4 0 empty=1 inside=1 sandbox=0 reject
+command 4 0 escalated=1 sandbox=1 ask
+patch 4 0 empty=0 inside=1 sandbox=1 ask
+patch 4 0 empty=1 inside=1 sandbox=1 reject
+command 4 1 escalated=0 sandbox=0 ask
+patch 4 1 empty=0 inside=0 sandbox=0 ask
+patch 4 1 empty=1 inside=0 sandbox=0 reject
+command 4 1 escalated=0 sandbox=1 run-sandboxed
+patch 4 1 empty=0 inside=0 sandbox=1 ask
+patch 4 1 empty=1 inside=0 sandbox=1 reject
+command 4 1 escalated=1 sandbox=0 ask
+patch 4 1 empty=0 inside=1 sandbox=0 ask
+patch 4 1 empty=1 inside=1 sandbox=0 reject
+command 4 1 escalated=1 sandbox=1 ask
+patch 4 1 empty=0 inside=1 sandbox=1 run-sandboxed
+patch 4 1 empty=1 inside=1 sandbox=1 reject
+command 4 2 escalated=0 sandbox=0 run-unsandboxed
+patch 4 2 empty=0 inside=0 sandbox=0 run-unsandboxed
+patch 4 2 empty=1 inside=0 sandbox=0 reject
+command 4 2 escalated=0 sandbox=1 run-unsandboxed
+patch 4 2 empty=0 inside=0 sandbox=1 run-sandboxed
+patch 4 2 empty=1 inside=0 sandbox=1 reject
+command 4 2 escalated=1 sandbox=0 run-unsandboxed
+patch 4 2 empty=0 inside=1 sandbox=0 run-unsandboxed
+patch 4 2 empty=1 inside=1 sandbox=0 reject
+command 4 2 escalated=1 sandbox=1 run-unsandboxed
+patch 4 2 empty=0 inside=1 sandbox=1 run-sandboxed
+patch 4 2 empty=1 inside=1 sandbox=1 reject
+command 5 0 escalated=0 sandbox=0 reject
+patch 5 0 empty=0 inside=0 sandbox=0 reject
+patch 5 0 empty=1 inside=0 sandbox=0 reject
+command 5 0 escalated=0 sandbox=1 run-sandboxed
+patch 5 0 empty=0 inside=0 sandbox=1 reject
+patch 5 0 empty=1 inside=0 sandbox=1 reject
+command 5 0 escalated=1 sandbox=0 reject
+patch 5 0 empty=0 inside=1 sandbox=0 reject
+patch 5 0 empty=1 inside=1 sandbox=0 reject
+command 5 0 escalated=1 sandbox=1 run-sandboxed
+patch 5 0 empty=0 inside=1 sandbox=1 reject
+patch 5 0 empty=1 inside=1 sandbox=1 reject
+command 5 1 escalated=0 sandbox=0 reject
+patch 5 1 empty=0 inside=0 sandbox=0 reject
+patch 5 1 empty=1 inside=0 sandbox=0 reject
+command 5 1 escalated=0 sandbox=1 run-sandboxed
+patch 5 1 empty=0 inside=0 sandbox=1 reject
+patch 5 1 empty=1 inside=0 sandbox=1 reject
+command 5 1 escalated=1 sandbox=0 reject
+patch 5 1 empty=0 inside=1 sandbox=0 ask
+patch 5 1 empty=1 inside=1 sandbox=0 reject
+command 5 1 escalated=1 sandbox=1 run-sandboxed
+patch 5 1 empty=0 inside=1 sandbox=1 run-sandboxed
+patch 5 1 empty=1 inside=1 sandbox=1 reject
+command 5 2 escalated=0 sandbox=0 run-unsandboxed
+patch 5 2 empty=0 inside=0 sandbox=0 run-unsandboxed
+patch 5 2 empty=1 inside=0 sandbox=0 reject
+command 5 2 escalated=0 sandbox=1 run-unsandboxed
+patch 5 2 empty=0 inside=0 sandbox=1 run-sandboxed
+patch 5 2 empty=1 inside=0 sandbox=1 reject
+command 5 2 escalated=1 sandbox=0 run-unsandboxed
+patch 5 2 empty=0 inside=1 sandbox=0 run-unsandboxed
+patch 5 2 empty=1 inside=1 sandbox=0 reject
+command 5 2 escalated=1 sandbox=1 run-unsandboxed
+patch 5 2 empty=0 inside=1 sandbox=1 run-sandboxed
+patch 5 2 empty=1 inside=1 sandbox=1 reject
