@@ -1,0 +1,73 @@
+//! The approval decisions of Every Code's `core/src/safety.rs`, without the parts that read
+//! paths: whether a patch stays inside the writable roots is an input here, not a claim.
+
+#![targets("x86_64-linux")]
+
+#[derive(Clone, Copy)]
+pub enum Policy { UnlessTrusted, OnFailure, OnRequest, RejectPrompts, RejectOther, Never }
+
+#[derive(Clone, Copy)]
+pub enum Sandbox { ReadOnly, WorkspaceWrite, FullAccess }
+
+/// How an approved action runs.
+#[derive(Clone, Copy)]
+pub enum Decision { RunSandboxed, RunUnsandboxed, AskUser, Reject }
+
+/// `assess_patch_safety`.
+#[total]
+pub fn patch(empty: bool, policy: Policy, sandbox: Sandbox, inside: bool, can_sandbox: bool) -> Decision
+    ensures read_only_never_sandboxed { sandbox ≡ types.ReadOnly → result ≢ types.RunSandboxed }
+    ensures read_only_never_unsandboxed { sandbox ≡ types.ReadOnly → result ≢ types.RunUnsandboxed }
+    ensures unsandboxed_only_with_full_access { result ≡ types.RunUnsandboxed → sandbox ≡ types.FullAccess }
+    ensures empty_is_rejected { empty ≡ true → result ≡ types.Reject }
+{
+    if empty {
+        return Decision::Reject;
+    }
+    match sandbox {
+        Sandbox::ReadOnly => match policy {
+            Policy::Never => Decision::Reject,
+            Policy::RejectPrompts => Decision::Reject,
+            _ => Decision::AskUser,
+        },
+        Sandbox::WorkspaceWrite => match policy {
+            Policy::UnlessTrusted => Decision::AskUser,
+            Policy::OnFailure => if can_sandbox { Decision::RunSandboxed } else { Decision::AskUser },
+            Policy::Never => if !inside {
+                Decision::Reject
+            } else if can_sandbox {
+                Decision::RunSandboxed
+            } else {
+                Decision::AskUser
+            },
+            _ => if inside && can_sandbox { Decision::RunSandboxed } else { Decision::AskUser },
+        },
+        Sandbox::FullAccess => match policy {
+            Policy::UnlessTrusted => Decision::AskUser,
+            _ => if can_sandbox { Decision::RunSandboxed } else { Decision::RunUnsandboxed },
+        },
+    }
+}
+
+/// `assess_safety_for_untrusted_command`.
+#[total]
+pub fn command(policy: Policy, sandbox: Sandbox, escalated: bool, can_sandbox: bool) -> Decision
+    ensures unsandboxed_only_with_full_access { result ≡ types.RunUnsandboxed → sandbox ≡ types.FullAccess }
+    ensures unless_trusted_asks { policy ≡ types.UnlessTrusted → result ≡ types.AskUser }
+    ensures never_does_not_ask { policy ≡ types.Never → result ≢ types.AskUser }
+{
+    match policy {
+        Policy::UnlessTrusted => return Decision::AskUser,
+        _ => {}
+    }
+    match sandbox {
+        Sandbox::FullAccess => return Decision::RunUnsandboxed,
+        _ => {}
+    }
+    match policy {
+        Policy::RejectPrompts => Decision::Reject,
+        Policy::Never => if can_sandbox { Decision::RunSandboxed } else { Decision::Reject },
+        Policy::OnFailure => if can_sandbox { Decision::RunSandboxed } else { Decision::AskUser },
+        _ => if !escalated && can_sandbox { Decision::RunSandboxed } else { Decision::AskUser },
+    }
+}

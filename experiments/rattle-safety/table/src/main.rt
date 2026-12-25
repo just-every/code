@@ -1,0 +1,52 @@
+//! Prints every decision, one line per combination of inputs, to compare with the Rust version.
+
+#![targets("x86_64-linux")]
+
+use safety::{Decision, Policy, Sandbox};
+
+#[total]
+fn policy(i: u8) -> Policy {
+    match i {
+        0 => Policy::UnlessTrusted,
+        1 => Policy::OnFailure,
+        2 => Policy::OnRequest,
+        3 => Policy::RejectPrompts,
+        4 => Policy::RejectOther,
+        _ => Policy::Never,
+    }
+}
+
+#[total]
+fn sandbox(i: u8) -> Sandbox {
+    match i {
+        0 => Sandbox::ReadOnly,
+        1 => Sandbox::WorkspaceWrite,
+        _ => Sandbox::FullAccess,
+    }
+}
+
+#[total]
+fn name(decision: Decision) -> &'static str {
+    match decision {
+        Decision::RunSandboxed => "run-sandboxed",
+        Decision::RunUnsandboxed => "run-unsandboxed",
+        Decision::AskUser => "ask",
+        Decision::Reject => "reject",
+    }
+}
+
+#[unconfined]
+fn main() {
+    for p in 0..6u8 {
+        for s in 0..3u8 {
+            for a in 0..2u8 {
+                for can in 0..2u8 {
+                    println!("command {p} {s} escalated={a} sandbox={can} {}", name(safety::command(policy(p), sandbox(s), a == 1, can == 1)));
+                    for empty in 0..2u8 {
+                        println!("patch {p} {s} empty={empty} inside={a} sandbox={can} {}", name(safety::patch(empty == 1, policy(p), sandbox(s), a == 1, can == 1)));
+                    }
+                }
+            }
+        }
+    }
+}
